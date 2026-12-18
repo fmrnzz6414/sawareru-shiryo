@@ -149,6 +149,7 @@ footer.ft_{padding:0 clamp(14px,3vw,28px) 30px;max-width:1240px;margin:0 auto;fo
 .sd .sr .rk{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:1.5px solid var(--line2)}
 .sd .sr .so{font-weight:700;grid-area:1/2}.sd .sr b{grid-area:1/3;white-space:nowrap}.sd .sr .sb{grid-area:2/2/3/4;height:8px;border-radius:8px;background:var(--line);overflow:hidden}.sd .sr .sb i{display:block;height:100%;background:var(--line2);border-radius:8px;transition:width .25s}
 .sd .sr b{font-size:20px;font-variant-numeric:tabular-nums}.sd .sr small{font-size:.65em}
+.sd .sr{cursor:pointer;min-width:0}.sd .sr:hover{box-shadow:0 0 0 1.5px var(--line2)}.sd .sr.open{box-shadow:0 0 0 2px var(--mk)}.sd .sd2{grid-column:1/-1;margin-top:10px;cursor:default;font-size:14px}.sd .sd2 table{font-size:14px}.sd .sd2 th,.sd .sd2 td{padding:5px 6px;min-width:0;white-space:normal}.sd .sd2 td.n,.sd .sd2 th.n{white-space:nowrap}.sd .sd2 table{table-layout:auto;width:100%}.sd .sd2 thead th{position:static;background:none}.sd .sd2 tr.w0{color:var(--mute)}.sd .sd2 p{margin-top:6px;color:var(--mute)}
 .sd .sr.top{box-shadow:0 0 0 2px var(--mk)}.sd .sr.top .rk{background:var(--main);color:var(--onmain);border-color:var(--main)}.sd .sr.top .sb i{background:var(--mk)}
 /* 折りたたみ・表 */
 .sd .mo{margin-top:14px;font-size:14.5px}.sd .mo summary{cursor:pointer;color:var(--mip);font-weight:600;width:fit-content;padding:4px 0}.sd .mo>*:not(summary){margin-top:8px}
@@ -230,7 +231,7 @@ footer.ft_{padding:0 clamp(14px,3vw,28px) 30px;max-width:1240px;margin:0 auto;fo
 /* ===== 資料を表示する部分（編集画面と、書き出したHTMLの両方で使う） ===== */
 function RT(root,D,O){
   'use strict';
-  O=O||{};const E=!!O.edit,ST=O.state||(O.state={});for(const k of['f','c','w','t','s'])ST[k]=ST[k]||{};
+  O=O||{};const E=!!O.edit,ST=O.state||(O.state={});for(const k of['f','c','w','t','s','o'])ST[k]=ST[k]||{};
   const A=O.assets||D.assets||{},SN='http://www.w3.org/2000/svg';
   /* ---------- 小さな道具 ---------- */
   const addK=(e,k)=>{for(const x of k.flat(9))if(x!=null&&x!==false)e.append(x.nodeType?x:document.createTextNode(String(x)));return e};
@@ -402,15 +403,18 @@ function RT(root,D,O){
         fv.length?h('label',null,p.cols[p.fc]+'　',h('select',{onchange:e=>{s.f=e.target.value;r()}},['',...fv].map(v=>{const o=h('option',{value:v},v||'すべて');o.selected=v===s.f;return o}))):null,ct,hint('見出しを押すと並べ替え')),
         h('div',{class:'tsc tb'},h('table',null,h('thead',null,h('tr',null,ths)),tb)),T('p','nt',p,'note','注記・出典（任意）'))},
     score:p=>{const w=ST.w[p.id]&&ST.w[p.id].length===p.crits.length?ST.w[p.id]:(ST.w[p.id]=p.crits.map(c=>+c.w));
-      const rows=p.opts.map((o,i)=>({i,el:h('li',{class:'sr'}),o})),list=h('ol',{class:'sl'}),msg=h('p',{class:'bad'});
+      const rows=p.opts.map((o,i)=>{const el=h('li',{class:'sr',role:'button',tabindex:0,'aria-label':o+'の点数の内訳を見る'}),tg=e=>{if(e.target.closest&&e.target.closest('.sd2'))return;ST.o[p.id]=ST.o[p.id]===i?-1:i;run(true);el.focus()};el.addEventListener('click',tg);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg(e)}});return{i,el,o}}),list=h('ol',{class:'sl'}),msg=h('p',{class:'bad'});
       const run=first=>{const sw=w.reduce((a,b)=>a+b,0);msg.textContent=sw?'':'重みをどれか1つは1以上にしてください';const sc=p.opts.map((_,i)=>sw?p.crits.reduce((a,c,j)=>a+w[j]*(+c.pts[i]||0),0)/sw/5*100:0);
         const od=rows.slice().sort((a,b)=>sc[b.i]-sc[a.i]||a.i-b.i),old=new Map(rows.map(r=>[r,r.el.isConnected?r.el.getBoundingClientRect().top:0]));
-        od.forEach(r=>{const rk=1+od.filter(q=>Math.round(sc[q.i]*10)>Math.round(sc[r.i]*10)).length;r.el.className='sr'+(rk===1&&sw?' top':'');put(r.el,h('span',{class:'rk'},rk),h('span',{class:'so'},r.o),h('span',{class:'sb','aria-hidden':'true'},h('i',{css:{width:sc[r.i]+'%'}})),h('b',null,fmt(sc[r.i],0),h('small',null,'点')))});
+        od.forEach(r=>{const rk=1+od.filter(q=>Math.round(sc[q.i]*10)>Math.round(sc[r.i]*10)).length,op=ST.o[p.id]===r.i;r.el.className='sr'+(rk===1&&sw?' top':'')+(op?' open':'');r.el.setAttribute('aria-expanded',String(op));
+          put(r.el,h('span',{class:'rk'},rk),h('span',{class:'so'},r.o),h('span',{class:'sb','aria-hidden':'true'},h('i',{css:{width:sc[r.i]+'%'}})),h('b',null,fmt(sc[r.i],0),h('small',null,'点')),
+            op?h('div',{class:'sd2'},h('table',null,h('thead',null,h('tr',null,h('th',{scope:'col'},'項目'),h('th',{scope:'col',class:'n'},'点数'),h('th',{scope:'col',class:'n'},'重み'),h('th',{scope:'col',class:'n'},'点数×重み'))),h('tbody',null,p.crits.map((c,j)=>h('tr',{class:w[j]?'':'w0'},h('th',{scope:'row'},c.name),h('td',{class:'n'},(+c.pts[r.i]||0)+'点'),h('td',{class:'n'},w[j]),h('td',{class:'n'},(+c.pts[r.i]||0)*w[j]))))),
+              h('p',null,sw?`合計 ${p.crits.reduce((a,c,j)=>a+w[j]*(+c.pts[r.i]||0),0)} ÷ 満点 ${sw*5} × 100 ＝ ${fmt(sc[r.i],0)}点`:'重みがすべて0です')):null)});
         list.append(...od.map(r=>r.el));
         if(!first&&!matchMedia('(prefers-reduced-motion:reduce)').matches)od.forEach(r=>{const d=old.get(r)-r.el.getBoundingClientRect().top;if(d&&r.el.animate)r.el.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:260,easing:'ease-out'})})};
       const ws=p.crits.map((c,j)=>{const v=h('output',null,w[j]),id=`w-${p.id}-${j}`,rg=h('input',{type:'range',id,min:0,max:5,step:1});rg.value=w[j];const pt=()=>rg.style.setProperty('--p',w[j]*20+'%');pt();rg.addEventListener('input',()=>{w[j]=+rg.value;v.textContent=w[j];pt();run()});return h('div',{class:'ci'},h('label',{for:id},c.name),h('span',{class:'cv'},v),rg)});
       run(true);if(!p.opts.length||!p.crits.length)return E?h('div',{class:'ph'},'右の設定で、比べる案と項目を入れてください'):null;
-      return h('div',{class:'pn'},T('h3','',p,'title','比較の題名'),h('div',{class:'ph2'},hint('重視する点を変えると順位が変わります'),h('button',{type:'button',class:'rs',onclick:()=>{delete ST.w[p.id];api.refresh(p.id)}},'最初の値に戻す')),h('div',{class:'cg'},h('div',null,h('p',{class:'wl'},'重視する度合い（0〜5）'),ws),h('div',null,list,msg)),
+      return h('div',{class:'pn'},T('h3','',p,'title','比較の題名'),h('div',{class:'ph2'},hint('つまみで重視する点を変えると順位が変わります。案を押すと点数の内訳が見られます'),h('button',{type:'button',class:'rs',onclick:()=>{delete ST.w[p.id];api.refresh(p.id)}},'最初の値に戻す')),h('div',{class:'cg'},h('div',null,h('p',{class:'wl'},'重視する度合い（0〜5）'),ws),h('div',null,list,msg)),
         more('点数の内訳を見る',dataTable(['項目',...p.opts],p.crits.map(c=>[c.name,...p.opts.map((_,i)=>`${c.pts[i]??'－'}`)])),h('p',null,'各項目を5点満点で採点し、重みを掛けて100点満点に直しています。',p.note||'')),)},
     tabs:p=>{const it=p.items.filter(x=>E||x.t||x.b||x.hl);if(!it.length)return null;let k=Math.min(ST.t[p.id]||0,it.length-1);const bs=[],ps=[];
       const r=()=>{ST.t[p.id]=k;bs.forEach((b,i)=>{b.setAttribute('aria-selected',String(i===k));b.tabIndex=i===k?0:-1});ps.forEach((e,i)=>e.classList.toggle('off',i!==k))};
@@ -681,7 +685,7 @@ function blankOf(scene){const d=SCENES[scene].make(),e=o=>{for(const k of['t','b
   return d}
 
 const PROMO={url:'',label:'高機能版はこちら'};
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 (()=>{'use strict';
 const KEY='sawareru-shiryo:v1',DKEY='sawareru-shiryo:doc',MASK_KEY='ai-prompt-kit:mask',MAPKEY='sawareru-shiryo:map';
 /* ===== 小さな道具 ===== */
